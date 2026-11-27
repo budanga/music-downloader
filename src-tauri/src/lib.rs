@@ -1,10 +1,39 @@
 mod commands;
+mod db;
+mod error;
+mod models;
 
+use std::path::PathBuf;
 use tauri::Manager;
+
+use commands::{downloads, library, playlists, settings, system};
+
+/// The Electron build's database (%APPDATA%\music-downloader), shared so no data moves.
+/// MUSIC_DOWNLOADER_DB points the app at another file, e.g. a copy for testing.
+fn database_path(app: &tauri::App) -> tauri::Result<PathBuf> {
+    if let Some(path) = std::env::var_os("MUSIC_DOWNLOADER_DB") {
+        return Ok(PathBuf::from(path));
+    }
+    Ok(app.path().config_dir()?.join("music-downloader").join("music-library.db"))
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let db = db::Db::open(&database_path(app)?)?;
+            {
+                let conn = db.conn();
+                // Remove artists/albums left with no songs, as the Electron build does on start
+                if let Err(e) = db::songs::cleanup_library(&conn) {
+                    eprintln!("Failed to cleanup library: {e}");
+                }
+                let theme = db::settings::get_setting(&conn, "theme")?;
+                settings::apply_theme(app.handle(), theme.as_str().unwrap_or("system"));
+            }
+            app.manage(db);
+            Ok(())
+        })
         // Show the window once the page has loaded, like Electron's ready-to-show
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
@@ -14,55 +43,50 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            // Library
-            commands::library_get_songs,
-            commands::library_get_artists,
-            commands::library_get_albums,
-            commands::library_search,
-            commands::library_get_song,
-            commands::library_update_song,
-            commands::library_delete_song,
-            commands::library_delete_artist,
-            commands::library_delete_album,
-            commands::library_cleanup,
-            commands::library_toggle_favorite,
-            commands::library_increment_play_count,
-            commands::library_get_recently_played,
-            commands::library_get_most_played,
-            // Playlists
-            commands::playlist_list,
-            commands::playlist_get,
-            commands::playlist_create,
-            commands::playlist_update,
-            commands::playlist_delete,
-            commands::playlist_get_songs,
-            commands::playlist_add_song,
-            commands::playlist_remove_song,
-            commands::playlist_reorder,
-            // Downloads
-            commands::download_start,
-            commands::download_pause,
-            commands::download_resume,
-            commands::download_cancel,
-            commands::download_retry,
-            commands::download_get_queue,
-            commands::download_clear_completed,
-            commands::download_search,
-            // Settings
-            commands::settings_get_all,
-            commands::settings_get,
-            commands::settings_set,
-            // System
-            commands::system_open_file,
-            commands::system_show_in_folder,
-            commands::system_choose_directory,
-            commands::system_choose_file,
-            commands::system_check_ytdlp,
-            commands::system_update_ytdlp,
-            commands::system_get_default_download_path,
-            commands::system_minimize_window,
-            commands::system_maximize_window,
-            commands::system_close_window,
+            library::library_get_songs,
+            library::library_get_artists,
+            library::library_get_albums,
+            library::library_search,
+            library::library_get_song,
+            library::library_update_song,
+            library::library_delete_song,
+            library::library_delete_artist,
+            library::library_delete_album,
+            library::library_cleanup,
+            library::library_toggle_favorite,
+            library::library_increment_play_count,
+            library::library_get_recently_played,
+            library::library_get_most_played,
+            playlists::playlist_list,
+            playlists::playlist_get,
+            playlists::playlist_create,
+            playlists::playlist_update,
+            playlists::playlist_delete,
+            playlists::playlist_get_songs,
+            playlists::playlist_add_song,
+            playlists::playlist_remove_song,
+            playlists::playlist_reorder,
+            downloads::download_start,
+            downloads::download_pause,
+            downloads::download_resume,
+            downloads::download_cancel,
+            downloads::download_retry,
+            downloads::download_get_queue,
+            downloads::download_clear_completed,
+            downloads::download_search,
+            settings::settings_get_all,
+            settings::settings_get,
+            settings::settings_set,
+            system::system_open_file,
+            system::system_show_in_folder,
+            system::system_choose_directory,
+            system::system_choose_file,
+            system::system_check_ytdlp,
+            system::system_update_ytdlp,
+            system::system_get_default_download_path,
+            system::system_minimize_window,
+            system::system_maximize_window,
+            system::system_close_window,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

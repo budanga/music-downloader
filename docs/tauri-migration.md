@@ -57,9 +57,11 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 - Comandos: `npm run tauri:dev` para desarrollo; la build de Electron (`npm run dev`) sigue funcionando.
 
 ### 2. Base de datos y comandos de biblioteca, playlists y settings
-- Portar `Database.ts` (pragmas y migraciones) y los repositorios Song, Playlist, Settings y Download.
+- Portar `Database.ts` (pragmas y migraciones) y los repositorios Song, Playlist y Settings. El de Download pasa a la fase 4, porque solo lo usa el gestor de descargas.
 - Comandos: los 14 de library, los 9 de playlist y los 3 de settings, con las mismas validaciones (nombre de playlist, miniatura `data:image/` de 15 MB como máximo, tema).
 - **Verificación:** tests de Rust por repositorio sobre una DB en memoria, y la app real abriendo una copia de la DB actual con todas las canciones y playlists.
+- ✅ **Hecha.** 18 tests pasan, incluido uno que compara los campos del JSON con los tipos TS. Contra una copia de la DB real se probó: carga de las 14 canciones, orden A–Z, favorito sincronizado con "Me gusta", crear una playlist, búsqueda y tema claro/sistema en vivo. Las escrituras quedaron en la DB.
+- Para probar sin tocar la DB real: `MUSIC_DOWNLOADER_DB=<ruta a una copia>`.
 
 ### 3. Reproducción
 - Protocolo `music://` con Range y CORS.
@@ -95,6 +97,9 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 
 - **Fase 1:** se quitaron `library.scanFolder` y `downloads.getHistory` del preload y de los canales IPC. No tenían handler en main, así que llamarlos tiraba error, y ningún componente los usaba.
 - **Fase 1:** las funciones de desuscripción del preload ahora devuelven `void` en vez del objeto `IpcRenderer`, que se filtraba en los tipos.
+
+- **Fase 2:** la búsqueda ya no pasa por la tabla FTS5 `songs_fts`, que nunca funcionó: indexa columnas que `songs` no tiene (`no such column: T.artist_name`, confirmado en la DB real), así que siempre caía al `LIKE`. Ahora va directo al `LIKE`, con los mismos resultados y sin la consulta fallida. La tabla se sigue creando en la migración 5 para que el esquema coincida.
+- **Fase 2:** los comandos de la DB corren fuera del hilo principal, así que una consulta lenta ya no congela la ventana. En Electron, `node:sqlite` bloqueaba el proceso main.
 
 Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
 
