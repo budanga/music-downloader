@@ -72,6 +72,15 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 - Portar `YtDlpWrapper`, `DownloadManager` (cola, concurrencia, pausa/reanudar, reintento, cancelación, playlists de YouTube) y `search` (YouTube y YouTube Music).
 - Eventos de progreso, completado, fallido y canción o playlist agregada.
 - **Verificación:** descargar un tema, una playlist, pausar/reanudar/cancelar a mitad de descarga y buscar en ambas fuentes. Al cerrar la app no deben quedar procesos yt-dlp vivos.
+- ✅ **Hecha** (`src-tauri/src/downloader/`, 13 tests nuevos, 36 en total). En la app, contra una copia de la DB, se probó:
+  - Búsqueda en YouTube Music y en YouTube.
+  - Descarga de "Robot Rock", que queda en `Daft Punk/Human After All/` con artista, disco, año y duración.
+  - "Pausar todo" con dos descargas: no queda ningún yt-dlp vivo.
+  - Cancelar una descarga pausada, reanudar la otra hasta completarla y "Reanudar todo".
+  - Cerrar la app con una descarga en curso: no queda yt-dlp ni carpeta temporal.
+- **Sin probar:** descargar una playlist de YouTube completa. El código está portado, pero no tenía a mano una playlist corta.
+- `DownloadRepository.ts` no se porta: es código muerto, porque el gestor nunca lo usa y la cola vive solo en memoria.
+- Check y update de yt-dlp (Ajustes) ya funcionan en Tauri.
 
 ### 5. Sistema
 - Diálogos de carpeta y archivo, abrir archivo, mostrar en carpeta, check y update de yt-dlp, carpeta de descargas por defecto, minimizar/maximizar/cerrar, tray con "minimizar a bandeja", instancia única y tema.
@@ -104,6 +113,12 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 
 - **Fase 3:** el protocolo de audio solo sirve archivos de audio (mp3, flac, m4a, aac, wav, ogg, opus, webm). El de Electron entregaba cualquier archivo del disco a quien armara la URL.
 - **Fase 3:** el audio se entrega en tramos de 2 MB como máximo, que el reproductor pide a medida que avanza. Así nunca se carga un archivo largo entero en memoria.
+
+- **Fase 4:** cada arranque de una descarga (inicio, reanudar, reintentar) tiene su propio número. Así, si pausás y reanudás rápido, el proceso viejo que está muriendo ya no puede marcar como fallida la descarga nueva ni borrarle los archivos.
+- **Fase 4:** una última línea de progreso leída después de pausar o cancelar ya no devuelve la descarga a "descargando".
+- **Fase 4:** las carpetas `.temp_<id>` se borran al fallar, al cancelar (también si estaba pausada) y al cerrar la app. Antes quedaban para siempre en la carpeta de música. Al pausar se conservan, para que yt-dlp continúe desde donde quedó.
+- **Fase 4:** yt-dlp se lanza sin abrir ventanas de consola, y el timeout de 30 s de la búsqueda mata también a los procesos hijos.
+- **Fase 4:** si dos descargas del mismo video terminan a la vez, la segunda toma la canción ya guardada en vez de fallar.
 
 Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
 

@@ -1,5 +1,6 @@
 mod commands;
 mod db;
+mod downloader;
 mod error;
 mod models;
 mod protocol;
@@ -37,6 +38,7 @@ pub fn run() {
                 settings::apply_theme(app.handle(), theme.as_str().unwrap_or("system"));
             }
             app.manage(db);
+            app.manage(downloader::DownloadManager::new(app.handle().clone()));
             Ok(())
         })
         // Show the window once the page has loaded, like Electron's ready-to-show
@@ -93,6 +95,14 @@ pub fn run() {
             system::system_maximize_window,
             system::system_close_window,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // Kill every running yt-dlp process when the app quits
+            if let tauri::RunEvent::Exit = event {
+                if let Some(manager) = app.try_state::<downloader::DownloadManager>() {
+                    manager.shutdown();
+                }
+            }
+        });
 }
