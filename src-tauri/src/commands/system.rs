@@ -1,30 +1,48 @@
-//! Window controls and yt-dlp checks are real; file dialogs and shell actions are
-//! stubs until phase 5.
-
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::db::{settings, Db};
 use crate::downloader::ytdlp::YtDlp;
+use crate::error::Result;
 
-#[tauri::command]
+/// Opens the file with its default app (Electron's shell.openPath)
+#[tauri::command(async)]
 pub fn system_open_file(file_path: String) {
-    let _ = file_path;
+    if let Err(e) = tauri_plugin_opener::open_path(&file_path, None::<&str>) {
+        eprintln!("Failed to open {file_path}: {e}");
+    }
 }
 
-#[tauri::command]
+/// Opens Explorer with the file selected (Electron's shell.showItemInFolder)
+#[tauri::command(async)]
 pub fn system_show_in_folder(file_path: String) {
-    let _ = file_path;
+    if let Err(e) = tauri_plugin_opener::reveal_item_in_dir(&file_path) {
+        eprintln!("Failed to show {file_path}: {e}");
+    }
 }
 
-#[tauri::command]
-pub fn system_choose_directory() -> Option<String> {
-    None
+#[tauri::command(async)]
+pub fn system_choose_directory(window: WebviewWindow) -> Option<String> {
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .blocking_pick_folder()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
-pub fn system_choose_file() -> Option<String> {
-    None
+#[tauri::command(async)]
+pub fn system_choose_file(window: WebviewWindow) -> Option<String> {
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("Executable", &["exe"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned())
 }
 
 fn ytdlp(db: &Db) -> YtDlp {
@@ -51,7 +69,7 @@ pub fn system_update_ytdlp(db: State<'_, Db>) -> Value {
 
 /// <Music folder>\MusicDownloader, like app.getPath('music') in Electron
 #[tauri::command]
-pub fn system_get_default_download_path(app: AppHandle) -> crate::error::Result<String> {
+pub fn system_get_default_download_path(app: AppHandle) -> Result<String> {
     Ok(app.path().audio_dir()?.join("MusicDownloader").to_string_lossy().into_owned())
 }
 
@@ -69,6 +87,7 @@ pub fn system_maximize_window(window: WebviewWindow) {
     }
 }
 
+/// Goes through the window's close request, so "minimize to tray" applies
 #[tauri::command]
 pub fn system_close_window(window: WebviewWindow) {
     let _ = window.close();

@@ -4,6 +4,7 @@ mod downloader;
 mod error;
 mod models;
 mod protocol;
+mod shell;
 
 use std::path::PathBuf;
 use tauri::Manager;
@@ -22,6 +23,11 @@ fn database_path(app: &tauri::App) -> tauri::Result<PathBuf> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must come first: a second launch just brings this window back
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| shell::show_main(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .on_window_event(shell::on_window_event)
         // Local audio for the player; file reads happen off the main thread
         .register_asynchronous_uri_scheme_protocol("music", |_ctx, request, responder| {
             std::thread::spawn(move || responder.respond(protocol::handle(&request)));
@@ -37,8 +43,12 @@ pub fn run() {
                 let theme = db::settings::get_setting(&conn, "theme")?;
                 settings::apply_theme(app.handle(), theme.as_str().unwrap_or("system"));
             }
+            if let Some(window) = app.get_webview_window("main") {
+                shell::set_background(&window);
+            }
             app.manage(db);
             app.manage(downloader::DownloadManager::new(app.handle().clone()));
+            shell::create_tray(app.handle())?;
             Ok(())
         })
         // Show the window once the page has loaded, like Electron's ready-to-show

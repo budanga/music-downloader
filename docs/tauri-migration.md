@@ -85,6 +85,17 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 ### 5. Sistema
 - Diálogos de carpeta y archivo, abrir archivo, mostrar en carpeta, check y update de yt-dlp, carpeta de descargas por defecto, minimizar/maximizar/cerrar, tray con "minimizar a bandeja", instancia única y tema.
 - **Verificación:** recorrer Settings y la TitleBar, cerrar con la bandeja activada y desactivada, abrir una segunda instancia.
+- ✅ **Hecha** (`src-tauri/src/shell.rs`, `commands/system.rs`). Se probó:
+  - El diálogo "Seleccionar carpeta" se abre sobre la app y se cancela bien.
+  - Con "minimizar a bandeja" activado, cerrar oculta la ventana y el proceso sigue vivo.
+  - Una segunda instancia trae la ventana de vuelta, aunque esté en la bandeja, y se cierra sola.
+  - Con la opción desactivada, cerrar termina la app.
+  - El chequeo de versión de yt-dlp se ve en Ajustes.
+- **Pendiente de prueba manual** (la herramienta no ve la barra de tareas oculta ni puede hacer clic derecho):
+  - El menú de la bandeja ("Show App" / "Quit") y el doble clic en el ícono.
+  - "Mostrar en carpeta" y "Abrir archivo" desde el menú de una canción.
+  - El arrastre de la ventana (de la fase 1).
+- `system.chooseFile` está implementado, pero ninguna pantalla lo usa: las rutas de yt-dlp y FFmpeg son campos de texto.
 
 ### 6. Corte
 - Ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
@@ -119,6 +130,11 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 - **Fase 4:** las carpetas `.temp_<id>` se borran al fallar, al cancelar (también si estaba pausada) y al cerrar la app. Antes quedaban para siempre en la carpeta de música. Al pausar se conservan, para que yt-dlp continúe desde donde quedó.
 - **Fase 4:** yt-dlp se lanza sin abrir ventanas de consola, y el timeout de 30 s de la búsqueda mata también a los procesos hijos.
 - **Fase 4:** si dos descargas del mismo video terminan a la vez, la segunda toma la canción ya guardada en vez de fallar.
+
+- **Fase 5:** abrir la app por segunda vez trae la ventana aunque esté oculta en la bandeja. En Electron solo la enfocaba, y no la mostraba si estaba oculta. "Show App" también la restaura si estaba minimizada.
+- **Fase 5:** el color de fondo inicial de la ventana respeta el tema elegido (claro/oscuro/sistema), igual que en Electron.
+
+Observación, sin cambios: el ajuste "Avisos al terminar una descarga" (`showNotifications`) se guarda, pero ninguna versión muestra avisos. No lo implementé, porque sería una función nueva.
 
 Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
 
