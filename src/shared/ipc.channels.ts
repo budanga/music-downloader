@@ -57,7 +57,6 @@ export const IPC = {
   SYSTEM_OPEN_FILE: 'system:open-file',
   SYSTEM_SHOW_IN_FOLDER: 'system:show-in-folder',
   SYSTEM_CHOOSE_DIRECTORY: 'system:choose-directory',
-  SYSTEM_CHOOSE_FILE: 'system:choose-file',
   SYSTEM_CHECK_YTDLP: 'system:check-ytdlp',
   SYSTEM_UPDATE_YTDLP: 'system:update-ytdlp',
   SYSTEM_GET_DEFAULT_DOWNLOAD_PATH: 'system:get-default-download-path',

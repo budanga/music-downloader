@@ -81,7 +81,6 @@ const api: ElectronAPI = {
     openFile: (filePath: string) => invoke('system_open_file', { filePath }),
     showInFolder: (filePath: string) => invoke('system_show_in_folder', { filePath }),
     chooseDirectory: () => invoke('system_choose_directory'),
-    chooseFile: () => invoke('system_choose_file'),
     checkYtdlp: () => invoke('system_check_ytdlp'),
     updateYtdlp: () => invoke('system_update_ytdlp'),
     getDefaultDownloadPath: () => invoke('system_get_default_download_path'),

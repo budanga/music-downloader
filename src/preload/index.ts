@@ -75,7 +75,6 @@ const api = {
     openFile: (filePath: string) => ipcRenderer.invoke(IPC.SYSTEM_OPEN_FILE, filePath),
     showInFolder: (filePath: string) => ipcRenderer.invoke(IPC.SYSTEM_SHOW_IN_FOLDER, filePath),
     chooseDirectory: () => ipcRenderer.invoke(IPC.SYSTEM_CHOOSE_DIRECTORY),
-    chooseFile: () => ipcRenderer.invoke(IPC.SYSTEM_CHOOSE_FILE),
     checkYtdlp: () => ipcRenderer.invoke(IPC.SYSTEM_CHECK_YTDLP),
     updateYtdlp: () => ipcRenderer.invoke(IPC.SYSTEM_UPDATE_YTDLP),
     getDefaultDownloadPath: () => ipcRenderer.invoke(IPC.SYSTEM_GET_DEFAULT_DOWNLOAD_PATH),

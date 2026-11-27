@@ -278,15 +278,6 @@ function registerSystemHandlers(): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
-  ipcMain.handle(IPC.SYSTEM_CHOOSE_FILE, async (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    const result = await dialog.showOpenDialog(win!, {
-      properties: ['openFile'],
-      filters: [{ name: 'Executable', extensions: ['exe', ''] }]
-    })
-    return result.canceled ? null : result.filePaths[0]
-  })
-
   ipcMain.handle(IPC.SYSTEM_CHECK_YTDLP, async () => {
     const settings = getAllSettings()
     const ytdlp = new YtDlpWrapper(settings.ytdlpPath, settings.ffmpegPath)

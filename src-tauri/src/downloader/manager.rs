@@ -22,6 +22,7 @@ use crate::db::songs::{self, NewSong};
 use crate::db::{new_id, now_ms, playlists, settings, Db};
 use crate::error::{Error, Result};
 use crate::models::Song;
+use crate::notify::Notifier;
 
 use DownloadStatus::*;
 
@@ -363,7 +364,7 @@ impl DownloadManager {
             existing
         };
         if let Some(song) = existing {
-            self.complete(id, run, song);
+            self.complete(id, run, song, false);
             return Ok(());
         }
 
@@ -393,7 +394,7 @@ impl DownloadManager {
             let db = self.0.app.state::<Db>();
             let _ = playlists::add_song_to_playlist(&db.conn(), pid, &song.id);
         }
-        self.complete(id, run, song);
+        self.complete(id, run, song, true);
         Ok(())
     }
 
@@ -508,7 +509,8 @@ impl DownloadManager {
         self.emit_item(&mut st, id);
     }
 
-    fn complete(&self, id: &str, run: u64, song: Song) {
+    /// `downloaded` is false when the song was already in the library (nothing to announce)
+    fn complete(&self, id: &str, run: u64, song: Song, downloaded: bool) {
         let mut st = self.state();
         if !st.is_current(id, run) {
             return;
@@ -525,8 +527,17 @@ impl DownloadManager {
         item.eta = None;
         self.emit_item(&mut st, id);
         self.emit(&st, "download:completed", json!({ "downloadId": id, "song": song }));
+        let label = match &song.artist_name {
+            Some(artist) => format!("{} — {artist}", song.title),
+            None => song.title.clone(),
+        };
         self.emit(&st, "library:song-added", song);
         drop(st);
+        if downloaded {
+            if let Some(notifier) = self.0.app.try_state::<Notifier>() {
+                notifier.download_finished(&self.0.app, label);
+            }
+        }
         self.schedule_next();
     }
 

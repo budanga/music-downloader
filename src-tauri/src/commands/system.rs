@@ -33,18 +33,6 @@ pub fn system_choose_directory(window: WebviewWindow) -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
-#[tauri::command(async)]
-pub fn system_choose_file(window: WebviewWindow) -> Option<String> {
-    window
-        .dialog()
-        .file()
-        .set_parent(&window)
-        .add_filter("Executable", &["exe"])
-        .blocking_pick_file()
-        .and_then(|p| p.into_path().ok())
-        .map(|p| p.to_string_lossy().into_owned())
-}
-
 fn ytdlp(db: &Db) -> YtDlp {
     let s = settings::get_all_settings(&db.conn()).unwrap_or_else(|_| settings::defaults());
     let get = |key: &str| s.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
