@@ -1,0 +1,81 @@
+# Migración Electron → Tauri 2
+
+**Objetivo:** bajar el consumo de memoria. El backend (`src/main`, ~2.900 líneas TS) pasa a Rust y el frontend React (`src/renderer`) queda casi igual.
+
+**Criterio de éxito:** paridad funcional con la app actual y RAM total en reposo (proceso de la app más los procesos WebView2) claramente menor que la de Electron, medida con el mismo escenario antes y después.
+
+## Requisito de paridad: la app tiene que funcionar exactamente igual
+
+Para el usuario no cambia nada: misma UI, mismos flujos, mismos datos y mismos mensajes. En concreto:
+
+- **Contrato idéntico.** Cada comando Rust recibe los mismos argumentos y devuelve el mismo JSON que el handler TS: mismos nombres en camelCase (`serde(rename_all = "camelCase")`), los mismos `{ success, error }`, `null` donde hoy hay `null` y los mismos textos de error.
+- **Traducción 1:1.** Las consultas SQL se copian tal cual desde los repositorios TS, igual que los argumentos de yt-dlp, el parseo de su salida, el orden de la cola y la concurrencia. Nada de "mejoras" durante la migración.
+- **Mismos datos.** Se usa la misma DB con el mismo esquema, así que la biblioteca, las playlists, los favoritos, los contadores de reproducción y los settings llegan intactos.
+- **Checklist de paridad.** Antes de cortar se ejecuta la lista de abajo en Electron y en Tauri, y tiene que dar lo mismo en ambas.
+
+Lo único que cambia y no se ve en la UI: los nombres de proceso en el Administrador de tareas (`msedgewebview2.exe` en vez de `electron.exe`), la ruta interna de datos (se migra sola) y el instalador. Cualquier diferencia visual que aparezca con WebView2 se corrige.
+
+### Checklist de paridad
+- Biblioteca: listar, filtrar, ordenar, buscar (FTS), editar metadatos, borrar canción (con y sin archivo), borrar artista o álbum, favoritos con sincronización a "Liked Songs", recientes y más escuchados.
+- Playlists: crear (con miniatura), renombrar, borrar, agregar o quitar canciones, reordenar.
+- Reproductor: play/pausa, seek, siguiente/anterior, cola con drag & drop, shuffle, analizador de espectro, contador de reproducciones.
+- Descargas: un video, una playlist (crea la playlist), pausar/reanudar (una y todas), cancelar, reintentar, limpiar completadas, búsqueda en YouTube y en YouTube Music, progreso en vivo.
+- Settings: todos los campos persisten, el tema claro/oscuro/sistema cambia en vivo, check y update de yt-dlp, elegir carpeta y ejecutable.
+- Ventana: barra de título propia (arrastrar, doble clic, minimizar/maximizar/cerrar), tray, minimizar a bandeja, instancia única, color de fondo al abrir según el tema.
+
+> Ojo con las expectativas: WebView2 también levanta varios procesos `msedgewebview2.exe`. Lo habitual es ahorrar entre un 40 % y un 70 % de RAM, no un 90 %. Por eso medimos primero.
+
+## Decisiones
+
+| Tema | Decisión |
+|---|---|
+| Ubicación | `src-tauri/` en este repo, en la rama `feat/tauri`. Electron sigue funcionando hasta la fase 6. |
+| Puente renderer ↔ backend | Un shim `src/renderer/src/api.ts` que arma el mismo objeto `window.api` con `invoke`/`listen` de `@tauri-apps/api`. **Los componentes no cambian.** |
+| SQLite | `rusqlite` con la feature `bundled` (incluye FTS5). Mismo esquema y las mismas 6 migraciones, mismo archivo `.db`. |
+| Base existente | En el primer arranque se copia `%APPDATA%\music-downloader\music-library.db` al directorio de datos de Tauri si allí todavía no hay uno. |
+| Audio `music://` | Protocolo propio (`register_asynchronous_uri_scheme_protocol`) con soporte de `Range` (206) y `Access-Control-Allow-Origin` para el analizador de espectro. En Windows se sirve como `http://music.localhost/...`, así que cambia una línea de `useAudioPlayer.ts`. |
+| yt-dlp / búsqueda | `tokio::process` para lanzar yt-dlp (se mantiene `taskkill /T /F` para matar el árbol) y `reqwest` para la API de YouTube Music. |
+| Eventos main → renderer | `app.emit("download:progress", …)`. Se conservan los nombres actuales, porque Tauri 2 acepta `:`. |
+| Plugins | `dialog`, `opener`, `single-instance`, más la tray integrada (`tray-icon`). |
+| Ventana | `decorations: false`. El CSS `-webkit-app-region: drag` pasa a `data-tauri-drag-region` en la TitleBar. |
+| Tema | `nativeTheme.themeSource` pasa a `window.set_theme()`. |
+| Build | Vite común para el renderer (fuera `electron-vite`) e instalador NSIS con el bundler de Tauri. |
+
+Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en el preload pero no tienen handler en main. No se portan.
+
+## Fases (cada una termina verificada)
+
+### 0. Línea base
+- Medir la RAM de Electron (suma de todos sus procesos) en reposo, reproduciendo y durante una descarga. Guardar los números en este documento.
+- Commitear el trabajo pendiente en `main` y crear la rama `feat/tauri`.
+
+### 1. Esqueleto
+- `cargo tauri init` en `src-tauri/`, con un Vite propio para `src/renderer` y el shim `api.ts`, más comandos stub.
+- **Verificación:** `cargo tauri dev` abre la UI completa (sin datos) y no hay errores en consola.
+
+### 2. Base de datos y comandos de biblioteca, playlists y settings
+- Portar `Database.ts` (pragmas y migraciones) y los repositorios Song, Playlist, Settings y Download.
+- Comandos: los 14 de library, los 9 de playlist y los 3 de settings, con las mismas validaciones (nombre de playlist, miniatura `data:image/` de 15 MB como máximo, tema).
+- **Verificación:** tests de Rust por repositorio sobre una DB en memoria, y la app real abriendo una copia de la DB actual con todas las canciones y playlists.
+
+### 3. Reproducción
+- Protocolo `music://` con Range y CORS.
+- **Verificación:** reproducir, hacer seek en la mitad del tema y ver el analizador de espectro moviéndose.
+
+### 4. Descargas
+- Portar `YtDlpWrapper`, `DownloadManager` (cola, concurrencia, pausa/reanudar, reintento, cancelación, playlists de YouTube) y `search` (YouTube y YouTube Music).
+- Eventos de progreso, completado, fallido y canción o playlist agregada.
+- **Verificación:** descargar un tema, una playlist, pausar/reanudar/cancelar a mitad de descarga y buscar en ambas fuentes. Al cerrar la app no deben quedar procesos yt-dlp vivos.
+
+### 5. Sistema
+- Diálogos de carpeta y archivo, abrir archivo, mostrar en carpeta, check y update de yt-dlp, carpeta de descargas por defecto, minimizar/maximizar/cerrar, tray con "minimizar a bandeja", instancia única y tema.
+- **Verificación:** recorrer Settings y la TitleBar, cerrar con la bandeja activada y desactivada, abrir una segunda instancia.
+
+### 6. Corte
+- Migración de la DB desde la ruta de Electron, ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
+- **Verificación:** instalar con el `.exe` en limpio, repetir la medición de la fase 0 y anotar la comparación aquí.
+
+## Riesgos
+- **Analizador de espectro y CORS:** si WebView2 no acepta el header del protocolo propio, el plan B es servir el audio por el asset protocol de Tauri.
+- **Diferencias de render en WebView2:** son menores, porque WebView2 también es Chromium. Revisar las animaciones y el drag & drop de la cola.
+- **Ruta de la DB vieja:** confirmar el `userData` real de la app instalada antes de escribir la migración.
