@@ -66,6 +66,7 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 ### 3. Reproducción
 - Protocolo `music://` con Range y CORS.
 - **Verificación:** reproducir, hacer seek en la mitad del tema y ver el analizador de espectro moviéndose.
+- ✅ **Hecha.** `src-tauri/src/protocol.rs` sirve el audio con Range (206) y `Access-Control-Allow-Origin`, con 5 tests. En la app se probó: reproducir, saltar a 3:02 sin cortes, pasar al siguiente tema y el analizador de espectro con datos reales (el header CORS funciona en WebView2, así que no hizo falta el plan B). El contador de reproducciones se guarda.
 
 ### 4. Descargas
 - Portar `YtDlpWrapper`, `DownloadManager` (cola, concurrencia, pausa/reanudar, reintento, cancelación, playlists de YouTube) y `search` (YouTube y YouTube Music).
@@ -100,6 +101,9 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 
 - **Fase 2:** la búsqueda ya no pasa por la tabla FTS5 `songs_fts`, que nunca funcionó: indexa columnas que `songs` no tiene (`no such column: T.artist_name`, confirmado en la DB real), así que siempre caía al `LIKE`. Ahora va directo al `LIKE`, con los mismos resultados y sin la consulta fallida. La tabla se sigue creando en la migración 5 para que el esquema coincida.
 - **Fase 2:** los comandos de la DB corren fuera del hilo principal, así que una consulta lenta ya no congela la ventana. En Electron, `node:sqlite` bloqueaba el proceso main.
+
+- **Fase 3:** el protocolo de audio solo sirve archivos de audio (mp3, flac, m4a, aac, wav, ogg, opus, webm). El de Electron entregaba cualquier archivo del disco a quien armara la URL.
+- **Fase 3:** el audio se entrega en tramos de 2 MB como máximo, que el reproductor pide a medida que avanza. Así nunca se carga un archivo largo entero en memoria.
 
 Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
 

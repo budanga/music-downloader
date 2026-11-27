@@ -2000,6 +2000,7 @@ dependencies = [
 name = "music-downloader"
 version = "1.0.0"
 dependencies = [
+ "percent-encoding",
  "rusqlite",
  "serde",
  "serde_json",

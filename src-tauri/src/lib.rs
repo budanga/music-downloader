@@ -2,6 +2,7 @@ mod commands;
 mod db;
 mod error;
 mod models;
+mod protocol;
 
 use std::path::PathBuf;
 use tauri::Manager;
@@ -20,6 +21,10 @@ fn database_path(app: &tauri::App) -> tauri::Result<PathBuf> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Local audio for the player; file reads happen off the main thread
+        .register_asynchronous_uri_scheme_protocol("music", |_ctx, request, responder| {
+            std::thread::spawn(move || responder.respond(protocol::handle(&request)));
+        })
         .setup(|app| {
             let db = db::Db::open(&database_path(app)?)?;
             {
