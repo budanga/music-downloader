@@ -25,7 +25,6 @@ const api = {
     getRecentlyPlayed: (limit?: number) =>
       ipcRenderer.invoke(IPC.LIBRARY_GET_RECENTLY_PLAYED, limit),
     getMostPlayed: (limit?: number) => ipcRenderer.invoke(IPC.LIBRARY_GET_MOST_PLAYED, limit),
-    scanFolder: () => ipcRenderer.invoke(IPC.LIBRARY_SCAN_FOLDER),
     /** Removes artists and albums left without songs */
     cleanup: () => ipcRenderer.invoke(IPC.LIBRARY_CLEANUP)
   },
@@ -56,7 +55,6 @@ const api = {
     retry: (id: string) => ipcRenderer.invoke(IPC.DOWNLOAD_RETRY, id),
     getQueue: () => ipcRenderer.invoke(IPC.DOWNLOAD_GET_QUEUE),
     clearCompleted: () => ipcRenderer.invoke(IPC.DOWNLOAD_CLEAR_COMPLETED),
-    getHistory: () => ipcRenderer.invoke(IPC.DOWNLOAD_GET_HISTORY),
     /** Searches YouTube or YouTube Music (per settings) for something to download */
     search: (
       query: string
@@ -91,42 +89,42 @@ const api = {
     downloadProgress: (cb: (progress: DownloadProgress) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, data: DownloadProgress) => cb(data)
       ipcRenderer.on(IPC.DOWNLOAD_PROGRESS, handler)
-      return () => ipcRenderer.removeListener(IPC.DOWNLOAD_PROGRESS, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.DOWNLOAD_PROGRESS, handler)
     },
     downloadCompleted: (cb: (data: { downloadId: string; song: object }) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, data: object) => cb(data as never)
       ipcRenderer.on(IPC.DOWNLOAD_COMPLETED, handler)
-      return () => ipcRenderer.removeListener(IPC.DOWNLOAD_COMPLETED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.DOWNLOAD_COMPLETED, handler)
     },
     downloadFailed: (cb: (data: { downloadId: string; error: string }) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, data: object) => cb(data as never)
       ipcRenderer.on(IPC.DOWNLOAD_FAILED, handler)
-      return () => ipcRenderer.removeListener(IPC.DOWNLOAD_FAILED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.DOWNLOAD_FAILED, handler)
     },
     librarySongAdded: (cb: (song: object) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, song: object) => cb(song)
       ipcRenderer.on(IPC.LIBRARY_SONG_ADDED, handler)
-      return () => ipcRenderer.removeListener(IPC.LIBRARY_SONG_ADDED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.LIBRARY_SONG_ADDED, handler)
     },
     librarySongDeleted: (cb: (id: string) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, id: string) => cb(id)
       ipcRenderer.on(IPC.LIBRARY_SONG_DELETED, handler)
-      return () => ipcRenderer.removeListener(IPC.LIBRARY_SONG_DELETED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.LIBRARY_SONG_DELETED, handler)
     },
     librarySongUpdated: (cb: (song: object) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, song: object) => cb(song)
       ipcRenderer.on(IPC.LIBRARY_SONG_UPDATED, handler)
-      return () => ipcRenderer.removeListener(IPC.LIBRARY_SONG_UPDATED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.LIBRARY_SONG_UPDATED, handler)
     },
     libraryPlaylistAdded: (cb: (playlist: object) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, playlist: object) => cb(playlist)
       ipcRenderer.on(IPC.LIBRARY_PLAYLIST_ADDED, handler)
-      return () => ipcRenderer.removeListener(IPC.LIBRARY_PLAYLIST_ADDED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.LIBRARY_PLAYLIST_ADDED, handler)
     },
     libraryPlaylistDeleted: (cb: (id: string) => void) => {
       const handler = (_e: Electron.IpcRendererEvent, id: string) => cb(id)
       ipcRenderer.on(IPC.LIBRARY_PLAYLIST_DELETED, handler)
-      return () => ipcRenderer.removeListener(IPC.LIBRARY_PLAYLIST_DELETED, handler)
+      return (): void => void ipcRenderer.removeListener(IPC.LIBRARY_PLAYLIST_DELETED, handler)
     }
   }
 }

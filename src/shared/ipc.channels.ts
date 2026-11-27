@@ -16,7 +16,6 @@ export const IPC = {
   LIBRARY_INCREMENT_PLAY_COUNT: 'library:increment-play-count',
   LIBRARY_GET_RECENTLY_PLAYED: 'library:get-recently-played',
   LIBRARY_GET_MOST_PLAYED: 'library:get-most-played',
-  LIBRARY_SCAN_FOLDER: 'library:scan-folder',
 
   // Playlists
   PLAYLIST_LIST: 'playlist:list',
@@ -37,7 +36,6 @@ export const IPC = {
   DOWNLOAD_RETRY: 'download:retry',
   DOWNLOAD_GET_QUEUE: 'download:get-queue',
   DOWNLOAD_CLEAR_COMPLETED: 'download:clear-completed',
-  DOWNLOAD_GET_HISTORY: 'download:get-history',
   DOWNLOAD_SEARCH: 'download:search',
 
   // Events (main → renderer)

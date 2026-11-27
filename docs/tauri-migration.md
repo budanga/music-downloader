@@ -33,7 +33,7 @@ Lo único que cambia y no se ve en la UI: los nombres de proceso en el Administr
 | Ubicación | `src-tauri/` en este repo, en la rama `feat/tauri`. Electron sigue funcionando hasta la fase 6. |
 | Puente renderer ↔ backend | Un shim `src/renderer/src/api.ts` que arma el mismo objeto `window.api` con `invoke`/`listen` de `@tauri-apps/api`. **Los componentes no cambian.** |
 | SQLite | `rusqlite` con la feature `bundled` (incluye FTS5). Mismo esquema y las mismas 6 migraciones, mismo archivo `.db`. |
-| Base existente | En el primer arranque se copia `%APPDATA%\music-downloader\music-library.db` al directorio de datos de Tauri si allí todavía no hay uno. |
+| Base existente | Tauri abre directamente `%APPDATA%\music-downloader\music-library.db`, la misma ruta que usa Electron. No hace falta copiar ni migrar nada. El identificador sigue siendo `com.musicdownloader.app.prod`. |
 | Audio `music://` | Protocolo propio (`register_asynchronous_uri_scheme_protocol`) con soporte de `Range` (206) y `Access-Control-Allow-Origin` para el analizador de espectro. En Windows se sirve como `http://music.localhost/...`, así que cambia una línea de `useAudioPlayer.ts`. |
 | yt-dlp / búsqueda | `tokio::process` para lanzar yt-dlp (se mantiene `taskkill /T /F` para matar el árbol) y `reqwest` para la API de YouTube Music. |
 | Eventos main → renderer | `app.emit("download:progress", …)`. Se conservan los nombres actuales, porque Tauri 2 acepta `:`. |
@@ -53,6 +53,8 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 ### 1. Esqueleto
 - `cargo tauri init` en `src-tauri/`, con un Vite propio para `src/renderer` y el shim `api.ts`, más comandos stub.
 - **Verificación:** `cargo tauri dev` abre la UI completa (sin datos) y no hay errores en consola.
+- ✅ **Hecha.** La UI abre en Tauri y navega. Funcionan maximizar y el doble clic en la barra para restaurar, y Ajustes muestra los valores por defecto que manda Rust. Falta probar a mano el arrastre de la ventana.
+- Comandos: `npm run tauri:dev` para desarrollo; la build de Electron (`npm run dev`) sigue funcionando.
 
 ### 2. Base de datos y comandos de biblioteca, playlists y settings
 - Portar `Database.ts` (pragmas y migraciones) y los repositorios Song, Playlist, Settings y Download.
@@ -73,7 +75,7 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 - **Verificación:** recorrer Settings y la TitleBar, cerrar con la bandeja activada y desactivada, abrir una segunda instancia.
 
 ### 6. Corte
-- Migración de la DB desde la ruta de Electron, ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
+- Ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
 - **Verificación:** instalar con el `.exe` en limpio, repetir la medición de la fase 0 y anotar la comparación aquí.
 
 ## Medición de memoria
@@ -91,9 +93,11 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 
 ## Arreglos durante la migración
 
-*(se completa a medida que aparezcan)*
+- **Fase 1:** se quitaron `library.scanFolder` y `downloads.getHistory` del preload y de los canales IPC. No tenían handler en main, así que llamarlos tiraba error, y ningún componente los usaba.
+- **Fase 1:** las funciones de desuscripción del preload ahora devuelven `void` en vez del objeto `IpcRenderer`, que se filtraba en los tipos.
+
+Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
 
 ## Riesgos
 - **Analizador de espectro y CORS:** si WebView2 no acepta el header del protocolo propio, el plan B es servir el audio por el asset protocol de Tauri.
 - **Diferencias de render en WebView2:** son menores, porque WebView2 también es Chromium. Revisar las animaciones y el drag & drop de la cola.
-- **Ruta de la DB vieja:** confirmar el `userData` real de la app instalada antes de escribir la migración.

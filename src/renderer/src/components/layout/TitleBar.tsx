@@ -1,7 +1,8 @@
 /** Frameless window: an empty drag strip with the window controls. */
 export default function TitleBar() {
   return (
-    <div className="titlebar">
+    // Electron drags via -webkit-app-region (app.css); Tauri via this attribute
+    <div className="titlebar" data-tauri-drag-region>
       <div className="titlebar__controls">
         <button
           className="win-btn"
