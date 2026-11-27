@@ -36,7 +36,13 @@ export const useLibraryStore = create<LibraryStore>((set) => ({
   setAlbums: (albums) => set({ albums }),
   setPlaylists: (playlists) => set({ playlists }),
 
-  addSong: (song) => set((s) => ({ songs: [song, ...s.songs] })),
+  // A re-download of a song already in the library is announced too: replace, don't duplicate
+  addSong: (song) =>
+    set((s) => ({
+      songs: s.songs.some((x) => x.id === song.id)
+        ? s.songs.map((x) => (x.id === song.id ? song : x))
+        : [song, ...s.songs]
+    })),
   removeSong: (id) => set((s) => ({ songs: s.songs.filter((s) => s.id !== id) })),
   updateSong: (song) =>
     set((s) => ({ songs: s.songs.map((existing) => (existing.id === song.id ? song : existing)) })),

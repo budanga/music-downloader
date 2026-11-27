@@ -4,6 +4,7 @@ import { scrollMainToTop } from './components/layout/scroll'
 import './assets/app.css'
 import { useLibrary } from './hooks/useLibrary'
 import { useAudioPlayer } from './hooks/useAudioPlayer'
+import { useDownloadToasts } from './hooks/useDownloadToasts'
 import PlayerBar from './components/player/PlayerBar'
 import QueuePanel from './components/player/QueuePanel'
 import TitleBar from './components/layout/TitleBar'
@@ -20,6 +21,7 @@ import { ToastProvider } from './components/ui/Toast'
 function AppInner() {
   useLibrary()
   useAudioPlayer()
+  useDownloadToasts()
   const { pathname } = useLocation()
   useEffect(() => scrollMainToTop(), [pathname])
 

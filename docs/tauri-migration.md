@@ -134,11 +134,11 @@ Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos
 - **Fase 5:** abrir la app por segunda vez trae la ventana aunque esté oculta en la bandeja. En Electron solo la enfocaba, y no la mostraba si estaba oculta. "Show App" también la restaura si estaba minimizada.
 - **Fase 5:** el color de fondo inicial de la ventana respeta el tema elegido (claro/oscuro/sistema), igual que en Electron.
 
-- **Pedido:** el ajuste "Avisos al terminar una descarga" (`showNotifications`) ahora funciona, en `src-tauri/src/notify.rs`. Antes se guardaba pero no hacía nada. Para no molestar:
-  - Los avisos son silenciosos y cortos.
-  - Se agrupan: varias descargas seguidas dan un solo aviso ("12 canciones descargadas"), después de 4 s sin descargas nuevas y con un máximo de 30 s de espera.
-  - No aparecen si la ventana está al frente.
-  - No cuentan las canciones que ya estaban en la biblioteca.
+- **Pedido:** el ajuste "Avisos al terminar una descarga" (`showNotifications`) ahora funciona, con un aviso dentro de la app (el toast que ya usan otras pantallas), en `src/renderer/src/hooks/useDownloadToasts.ts`. Antes se guardaba pero no hacía nada. Para no molestar:
+  - Varias descargas que terminan seguidas dan un solo aviso ("12 canciones ya están en tu archivo"), después de 1,5 s sin descargas nuevas y con un máximo de 6 s de espera.
+  - No aparece en la página Descargas, que ya muestra cada descarga terminada.
+  - Funciona igual en Electron y en Tauri, porque vive en el frontend.
+- **Fix:** volver a pedir una canción que ya estaba en la biblioteca la mostraba dos veces en la lista hasta recargar, también en Electron. El store ahora la reemplaza en vez de sumarla.
 - **Pedido:** se eliminó `system.chooseFile` (preload, puente, canal IPC y comando), porque ninguna pantalla lo usaba.
 
 Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.

@@ -3,7 +3,6 @@ mod db;
 mod downloader;
 mod error;
 mod models;
-mod notify;
 mod protocol;
 mod shell;
 
@@ -28,7 +27,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| shell::show_main(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_notification::init())
         .on_window_event(shell::on_window_event)
         // Local audio for the player; file reads happen off the main thread
         .register_asynchronous_uri_scheme_protocol("music", |_ctx, request, responder| {
@@ -49,7 +47,6 @@ pub fn run() {
                 shell::set_background(&window);
             }
             app.manage(db);
-            app.manage(notify::Notifier::default());
             app.manage(downloader::DownloadManager::new(app.handle().clone()));
             shell::create_tray(app.handle())?;
             Ok(())
