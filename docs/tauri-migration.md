@@ -9,7 +9,8 @@
 Para el usuario no cambia nada: misma UI, mismos flujos, mismos datos y mismos mensajes. En concreto:
 
 - **Contrato idéntico.** Cada comando Rust recibe los mismos argumentos y devuelve el mismo JSON que el handler TS: mismos nombres en camelCase (`serde(rename_all = "camelCase")`), los mismos `{ success, error }`, `null` donde hoy hay `null` y los mismos textos de error.
-- **Traducción 1:1.** Las consultas SQL se copian tal cual desde los repositorios TS, igual que los argumentos de yt-dlp, el parseo de su salida, el orden de la cola y la concurrencia. Nada de "mejoras" durante la migración.
+- **Mismas funciones.** No se agregan, quitan ni cambian features. Las consultas SQL, los argumentos de yt-dlp, el orden de la cola y la concurrencia parten de una traducción fiel del código TS.
+- **Mejoras y arreglos, sí.** Si al portar aparece un bug, código muerto o algo que se puede hacer mejor (rendimiento, robustez, memoria) sin cambiar lo que ve el usuario, se corrige. Cada arreglo queda anotado en la sección "Arreglos durante la migración".
 - **Mismos datos.** Se usa la misma DB con el mismo esquema, así que la biblioteca, las playlists, los favoritos, los contadores de reproducción y los settings llegan intactos.
 - **Checklist de paridad.** Antes de cortar se ejecuta la lista de abajo en Electron y en Tauri, y tiene que dar lo mismo en ambas.
 
@@ -74,6 +75,23 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 ### 6. Corte
 - Migración de la DB desde la ruta de Electron, ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
 - **Verificación:** instalar con el `.exe` en limpio, repetir la medición de la fase 0 y anotar la comparación aquí.
+
+## Medición de memoria
+
+Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos sus procesos (`Win32_PerfFormattedData_PerfProc_Process`).
+
+| Escenario | Electron | Tauri |
+|---|---|---|
+| Reposo: working set privado | **126 MB** (4 procesos) | — |
+| Reposo: working set total | 375 MB | — |
+| Reproduciendo | — | — |
+| Descargando | — | — |
+
+*Medido el 2026-11-26.* El working set privado es la cifra comparable: el total incluye DLLs compartidas con otros procesos. En Tauri se suman el proceso de la app y sus procesos `msedgewebview2.exe`.
+
+## Arreglos durante la migración
+
+*(se completa a medida que aparezcan)*
 
 ## Riesgos
 - **Analizador de espectro y CORS:** si WebView2 no acepta el header del protocolo propio, el plan B es servir el audio por el asset protocol de Tauri.
