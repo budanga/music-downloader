@@ -103,16 +103,21 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 
 ## Medición de memoria
 
-Build de producción (`dist\win-unpacked`), app abierta en reposo, suma de todos sus procesos (`Win32_PerfFormattedData_PerfProc_Process`).
+Builds de producción (Electron: `dist\win-unpacked`; Tauri: `src-tauri\target\release`), app abierta en reposo 25 s, suma de la app y de todos los procesos que lanza (`Win32_PerfFormattedData_PerfProc_Process`).
 
 | Escenario | Electron | Tauri |
 |---|---|---|
-| Reposo: working set privado | **126 MB** (4 procesos) | — |
-| Reposo: working set total | 375 MB | — |
-| Reproduciendo | — | — |
-| Descargando | — | — |
+| Reposo: working set privado (2026-11-26) | 126 MB (4 procesos) | — |
+| Reposo: working set privado (2026-12-02, mismas condiciones) | **122 MB** (4 procesos) | **129 MB** (7 procesos) |
+| Reposo: working set total | 373 MB | 434 MB |
+| Instalador | 96,7 MB | **2,9 MB** |
+| App instalada | 328 MB | **7,4 MB** |
 
-*Medido el 2026-11-26.* El working set privado es la cifra comparable: el total incluye DLLs compartidas con otros procesos. En Tauri se suman el proceso de la app y sus procesos `msedgewebview2.exe`.
+El working set privado es la cifra comparable: el total incluye DLLs compartidas con otros procesos.
+
+**Resultado: en RAM no hay ganancia.** El backend en Rust usa 4,4 MB, pero la interfaz corre en WebView2, que también es Chromium. Ahí van el render de la página (~51 MB), la GPU (~34 MB) y el proceso principal del navegador (~27 MB), casi lo mismo que en Electron. Donde sí se gana es en el tamaño en disco y en el instalador.
+
+Por la diferencia en RAM, el corte (quitar Electron) quedó en pausa hasta decidir cómo seguir.
 
 ## Arreglos durante la migración
 
