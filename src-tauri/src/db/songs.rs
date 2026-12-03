@@ -1,4 +1,4 @@
-//! Port of SongRepository.ts: songs, artists and albums.
+//! Songs, artists and albums.
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Row};
 use std::path::Path;
@@ -407,7 +407,7 @@ pub fn get_most_played(conn: &Connection, limit: Option<i64>) -> Result<Vec<Song
     )
 }
 
-/// Title, artist, album or genre containing the query (max 300). The Electron build
+/// Title, artist, album or genre containing the query (max 300). Earlier versions
 /// tried an FTS5 table first, but it always failed and fell back to this same query.
 pub fn search_songs(conn: &Connection, query: &str) -> Result<Vec<Song>> {
     let clean: String = query.trim().chars().filter(|c| *c != '"').collect();

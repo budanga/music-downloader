@@ -1,34 +1,32 @@
 # Music Downloader
 
-Music Downloader is a high-performance desktop application designed for managing and downloading audio content. Built with Electron, Vite, and React, it provides a seamless experience for library organization and offline playback.
+Music Downloader is a desktop application for downloading and managing audio content. Built with Tauri (Rust), Vite and React, it provides library organization and offline playback in a small, memory-light package.
 
 ## Technical Architecture
 
-The application is built using a modern stack to ensure stability and performance:
-
-- **Core**: Electron
-- **Frontend**: React with TypeScript
+- **Core**: Tauri 2, with the backend in Rust (`src-tauri/`)
+- **Frontend**: React with TypeScript, rendered by the system WebView2
 - **Build Tool**: Vite
-- **Database**: SQLite (Node.js native implementation)
+- **Database**: SQLite (`rusqlite`)
+- **Downloads**: yt-dlp and FFmpeg (installed separately; paths are set in Settings)
 - **Styling**: Vanilla CSS with a custom design system
 
 ## Key Features
 
-- **Automated Downloads**: Efficiently retrieve audio content from external sources.
-- **Library Management**: Automatic organization of songs, artists, and albums.
-- **Local Playback**: Integrated high-fidelity audio engine for local file streaming.
-- **Database Optimization**: Automatic cleanup of orphaned metadata and efficient library indexing.
+- **Automated Downloads**: Retrieve audio from YouTube and YouTube Music links or searches, including whole playlists.
+- **Library Management**: Automatic organization of songs, artists and albums.
+- **Local Playback**: Integrated audio engine streaming local files, with a live spectrum.
+- **Tray Mode**: Optionally keeps running in the system tray, releasing most of its memory while hidden.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (Version 22.5 or higher recommended for native SQLite support)
-- npm
+- Node.js and npm
+- Rust (stable, MSVC toolchain on Windows) and the Tauri CLI: `cargo install tauri-cli`
+- yt-dlp and FFmpeg, to download
 
 ### Installation
-
-Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/budanga/music-downloader.git
@@ -38,33 +36,39 @@ npm install
 
 ### Development
 
-To start the application in development mode with hot-reload:
+Starts the app with hot reload for the frontend:
 
 ```bash
 npm run dev
 ```
 
-### Build and Distribution
+To try it against a copy of a library instead of the real one, set `MUSIC_DOWNLOADER_DB` to the copy's path.
 
-Generate production-ready executables for your operating system:
+### Checks
 
 ```bash
-# Windows
-npm run build:win
+npm run typecheck
+npm run lint
+npm test
+```
 
-# macOS
-npm run build:mac
+### Build and Distribution
 
-# Linux
-npm run build:linux
+Builds the Windows installer into `src-tauri/target/release/bundle/nsis/`:
+
+```bash
+npm run build
 ```
 
 ## Project Structure
 
-- `src/main`: Main process logic, database management, and IPC handlers.
-- `src/renderer`: Frontend application, components, and UI state.
-- `src/shared`: Type definitions and utilities shared across processes.
+- `src-tauri`: Rust backend — commands called by the UI, SQLite database, download queue and yt-dlp, the `music://` audio protocol, tray and window behavior.
+- `src/renderer`: Frontend application, components and UI state. `src/renderer/src/api.ts` is its bridge to the backend.
+- `src/shared`: Type definitions and utilities used by the frontend (the Rust models serialize to the same shapes).
 - `resources`: Static assets and application icons.
+- `docs/tauri-migration.md`: How the app moved from Electron to Tauri, with memory measurements.
+
+The library lives in `%APPDATA%\music-downloader\music-library.db`.
 
 ## License
 

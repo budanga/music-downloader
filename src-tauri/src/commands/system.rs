@@ -6,7 +6,7 @@ use crate::db::{settings, Db};
 use crate::downloader::ytdlp::YtDlp;
 use crate::error::Result;
 
-/// Opens the file with its default app (Electron's shell.openPath)
+/// Opens the file with its default app
 #[tauri::command(async)]
 pub fn system_open_file(file_path: String) {
     if let Err(e) = tauri_plugin_opener::open_path(&file_path, None::<&str>) {
@@ -14,7 +14,7 @@ pub fn system_open_file(file_path: String) {
     }
 }
 
-/// Opens Explorer with the file selected (Electron's shell.showItemInFolder)
+/// Opens Explorer with the file selected
 #[tauri::command(async)]
 pub fn system_show_in_folder(file_path: String) {
     if let Err(e) = tauri_plugin_opener::reveal_item_in_dir(&file_path) {
@@ -55,7 +55,7 @@ pub fn system_update_ytdlp(db: State<'_, Db>) -> Value {
     }
 }
 
-/// <Music folder>\MusicDownloader, like app.getPath('music') in Electron
+/// <Music folder>\MusicDownloader
 #[tauri::command]
 pub fn system_get_default_download_path(app: AppHandle) -> Result<String> {
     Ok(app.path().audio_dir()?.join("MusicDownloader").to_string_lossy().into_owned())

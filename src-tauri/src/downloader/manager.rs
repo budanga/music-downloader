@@ -1,4 +1,4 @@
-//! Port of DownloadManager.ts: a concurrent download queue that reports progress to
+//! The download queue: concurrent downloads that report progress to
 //! the renderer through events. Each download runs on its own thread.
 //!
 //! Every run of an item (first start, resume, retry) gets a run number. A thread only

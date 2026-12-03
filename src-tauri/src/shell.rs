@@ -1,4 +1,4 @@
-//! Window and system tray behavior (src/main/index.ts in the Electron build).
+//! Window and system tray behavior.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -59,7 +59,7 @@ pub fn show_main(app: &AppHandle) {
 }
 
 /// Paints the window with the app's background before the page draws,
-/// so it doesn't flash white (Electron's backgroundColor)
+/// so it doesn't flash white
 pub fn set_background(window: &WebviewWindow) {
     let dark = window.theme().map(|t| t == Theme::Dark).unwrap_or(false);
     let color = if dark { Color(0x19, 0x17, 0x14, 0xff) } else { Color(0xF5, 0xF2, 0xEB, 0xff) };

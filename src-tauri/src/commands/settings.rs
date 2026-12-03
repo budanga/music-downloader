@@ -6,7 +6,7 @@ use crate::db::{settings, Db};
 use crate::error::{Error, Result};
 
 /// Applies the theme setting to the window, which drives the renderer's
-/// prefers-color-scheme (Electron's nativeTheme.themeSource)
+/// prefers-color-scheme
 pub fn apply_theme(app: &AppHandle, theme: &str) {
     let theme = match theme {
         "dark" => Some(Theme::Dark),

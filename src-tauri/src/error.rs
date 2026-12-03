@@ -1,7 +1,7 @@
 use serde::{Serialize, Serializer};
 
-/// Error returned by commands. The renderer receives it as the rejection message,
-/// like the thrown Error of an Electron IPC handler.
+/// Error returned by commands. The renderer receives it as the message of the
+/// rejected promise.
 #[derive(Debug)]
 pub struct Error(pub String);
 

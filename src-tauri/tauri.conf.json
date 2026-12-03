@@ -7,8 +7,8 @@
   "build": {
     "frontendDist": "../out/tauri-renderer",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run tauri:web:dev",
-    "beforeBuildCommand": "npm run tauri:web:build"
+    "beforeDevCommand": "npm run dev:web",
+    "beforeBuildCommand": "npm run build:web"
   },
   "app": {
     "windows": [

@@ -11,7 +11,8 @@ use tauri::Manager;
 
 use commands::{downloads, library, playlists, settings, system};
 
-/// The Electron build's database (%APPDATA%\music-downloader), shared so no data moves.
+/// The library database, in the folder earlier (Electron) versions used
+/// (%APPDATA%\music-downloader), so existing libraries carry over.
 /// MUSIC_DOWNLOADER_DB points the app at another file, e.g. a copy for testing.
 fn database_path(app: &tauri::App) -> tauri::Result<PathBuf> {
     if let Some(path) = std::env::var_os("MUSIC_DOWNLOADER_DB") {
@@ -36,7 +37,7 @@ pub fn run() {
             let db = db::Db::open(&database_path(app)?)?;
             {
                 let conn = db.conn();
-                // Remove artists/albums left with no songs, as the Electron build does on start
+                // Remove artists/albums left with no songs
                 if let Err(e) = db::songs::cleanup_library(&conn) {
                     eprintln!("Failed to cleanup library: {e}");
                 }
@@ -51,7 +52,7 @@ pub fn run() {
             shell::create_tray(app.handle())?;
             Ok(())
         })
-        // Show the window once the page has loaded, like Electron's ready-to-show
+        // Show the window once the page has loaded, so it never appears blank
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
                 if let Some(window) = webview.app_handle().get_webview_window("main") {

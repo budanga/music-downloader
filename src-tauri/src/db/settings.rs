@@ -1,4 +1,4 @@
-//! Port of SettingsRepository.ts. Values are stored JSON-encoded, one row per key.
+//! App settings. Values are stored JSON-encoded, one row per key.
 
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Map, Value};

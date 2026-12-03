@@ -1,5 +1,6 @@
-//! SQLite layer, a port of src/main/services/database/Database.ts.
-//! Same file, same schema and the same six migrations, so Electron and Tauri share data.
+//! SQLite layer: the connection, its pragmas and the schema migrations.
+//! The schema and the six migrations are those of the earlier Electron versions, so
+//! existing libraries open as they are.
 
 pub mod playlists;
 pub mod settings;
@@ -210,7 +211,7 @@ fn migration004_downloads_persistence(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Kept so the schema matches databases created by the Electron build. The table
+/// Kept so the schema matches databases created by earlier versions. The table
 /// is unused: it never worked (it indexes columns `songs` does not have), and
 /// search uses LIKE instead (see songs::search_songs).
 fn migration005_fts(conn: &Connection) -> Result<()> {

@@ -1,4 +1,4 @@
-//! Port of search.ts: finds something to download.
+//! The Downloads search: finds something to download.
 //! - YouTube: `yt-dlp ytsearch` (flat, nothing is downloaded).
 //! - YouTube Music: the site's own search endpoint, filtered to songs. yt-dlp's YouTube Music
 //!   search only returns titles (no artist or duration), so it's used only as a fallback.
@@ -40,7 +40,7 @@ fn search_yt_dlp(query: &str, ytdlp_path: &str) -> Result<Vec<SearchResult>> {
         .spawn()
         .map_err(|_| Error::msg("yt-dlp not found"))?;
 
-    // Give up after 30 s, like the Electron build
+    // Give up after 30 s
     let pid = child.id();
     let (done, finished) = mpsc::channel::<()>();
     std::thread::spawn(move || {

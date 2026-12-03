@@ -64,7 +64,7 @@ export default function SongsPage() {
   const deferredQuery = useDeferredValue(query)
   const [searchResults, setSearchResults] = useState<Song[] | null>(null)
 
-  // Search runs in the main process
+  // Search runs in the backend
   useEffect(() => {
     if (!deferredQuery.trim()) {
       setSearchResults(null)

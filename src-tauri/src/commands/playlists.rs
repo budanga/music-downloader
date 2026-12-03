@@ -30,7 +30,7 @@ pub fn playlist_create(
     if name.is_empty() {
         return Err(Error::msg("Playlist name is required"));
     }
-    // An empty string counts as "no thumbnail", like the falsy check in the Electron handler
+    // An empty string counts as "no thumbnail"
     let thumbnail = thumbnail.filter(|t| !t.is_empty());
     if let Some(t) = &thumbnail {
         if !t.starts_with("data:image/") || t.len() > MAX_THUMBNAIL_LEN {

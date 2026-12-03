@@ -3,7 +3,6 @@ import { Howl } from 'howler'
 import { usePlayerStore } from '../store/playerStore'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { attachAnalyser } from './audioAnalyser'
-import { isTauri } from '../api'
 import type { Song } from '../../../shared/types'
 
 /**
@@ -32,13 +31,11 @@ export function useAudioPlayer() {
       rafRef.current = null
     }
 
-    // Use a virtual host 'library' for proper Range request support.
+    // Served by the music:// protocol (src-tauri/src/protocol.rs), which supports Range requests.
+    // On Windows Tauri exposes it as http://music.localhost/<path>.
     // NOTE: No cache-busting timestamp here — adding ?t=... changes the URL on every seek,
     // which causes Howler to reload the entire audio file from position 0.
-    // Tauri serves custom schemes on Windows as http://music.localhost/<path>
-    const src = isTauri
-      ? convertFileSrc(currentSong.filePath, 'music')
-      : `music://library/${encodeURIComponent(currentSong.filePath)}`
+    const src = convertFileSrc(currentSong.filePath, 'music')
 
     // RAF-based progress tracking
     const trackProgress = () => {

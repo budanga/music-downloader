@@ -2,7 +2,7 @@ import { resolve } from 'path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Renderer build for the Tauri shell (the Electron build keeps using electron.vite.config.ts)
+// Builds the React renderer that Tauri serves (src-tauri/tauri.conf.json: build.frontendDist)
 export default defineConfig({
   root: resolve('src/renderer'),
   base: './',

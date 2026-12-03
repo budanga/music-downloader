@@ -36,7 +36,7 @@ const barColor = (s: Status): Tone =>
         ? 'warning'
         : 'accent'
 
-/** The main process uses placeholder titles until yt-dlp answers. */
+/** The backend uses placeholder titles until yt-dlp answers. */
 const hasRealTitle = (item: DownloadItem) =>
   !!item.title && !/^Fetching|^Playlist \(/.test(item.title)
 

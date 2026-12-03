@@ -5,7 +5,7 @@ import { Howler } from 'howler'
  * we route that element through a Web Audio AnalyserNode.
  *
  * The audio comes from the custom music:// protocol, a different origin from the page, so the
- * element must request it with CORS (the main process answers with
+ * element must request it with CORS (src-tauri/src/protocol.rs answers with
  * Access-Control-Allow-Origin). Without that, the analyser would read silence.
  */
 let ctx: AudioContext | null = null

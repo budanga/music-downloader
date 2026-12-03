@@ -1,7 +1,7 @@
 /** Frameless window: an empty drag strip with the window controls. */
 export default function TitleBar() {
   return (
-    // Electron drags via -webkit-app-region (app.css); Tauri via this attribute
+    // data-tauri-drag-region: dragging the strip moves the window, double-click maximizes
     <div className="titlebar" data-tauri-drag-region>
       <div className="titlebar__controls">
         <button

@@ -54,7 +54,7 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 - `cargo tauri init` en `src-tauri/`, con un Vite propio para `src/renderer` y el shim `api.ts`, más comandos stub.
 - **Verificación:** `cargo tauri dev` abre la UI completa (sin datos) y no hay errores en consola.
 - ✅ **Hecha.** La UI abre en Tauri y navega. Funcionan maximizar y el doble clic en la barra para restaurar, y Ajustes muestra los valores por defecto que manda Rust. Falta probar a mano el arrastre de la ventana.
-- Comandos: `npm run tauri:dev` para desarrollo; la build de Electron (`npm run dev`) sigue funcionando.
+- Comandos (después del corte): `npm run dev` para desarrollo.
 
 ### 2. Base de datos y comandos de biblioteca, playlists y settings
 - Portar `Database.ts` (pragmas y migraciones) y los repositorios Song, Playlist y Settings. El de Download pasa a la fase 4, porque solo lo usa el gestor de descargas.
@@ -100,6 +100,12 @@ Fuera de alcance: `library.scanFolder` y `downloads.getHistory`, que están en e
 ### 6. Corte
 - Ícono e instalador NSIS. Quitar Electron, `electron-vite`, `electron-builder`, `src/main` y `src/preload` (los tipos de `src/shared` se quedan).
 - **Verificación:** instalar con el `.exe` en limpio, repetir la medición de la fase 0 y anotar la comparación aquí.
+- ✅ **Hecha** (2026-12-03). Se borraron `src/main`, `src/preload`, `build/`, `electron.vite.config.ts`, `electron-builder.yml`, `tsconfig.node.json`, `tsconfig.web.json` y `src/shared/ipc.channels.ts`, y se quitaron `electron`, `electron-vite`, `electron-builder`, `@electron-toolkit/preload`, `@electron-toolkit/utils` y `@electron-toolkit/tsconfig`.
+  - `window.api` es ahora solo de Tauri (`src/renderer/src/api.ts`, con su propio tipo `AppAPI`).
+  - `vite.tauri.config.ts` pasó a llamarse `vite.config.ts`.
+  - Scripts: `npm run dev`, `npm run build` (instalador NSIS), `npm test`, `npm run typecheck` y `npm run lint`.
+  - Se mantienen `@electron-toolkit/eslint-config-ts` y `@electron-toolkit/eslint-config-prettier`. Son presets genéricos de ESLint para TypeScript y Prettier, sin dependencia de Electron; reemplazarlos cambiaría las reglas de lint.
+  - Medición: ver "Medición de memoria". No se instaló el `.exe` sobre el sistema; se midió el binario de release.
 
 ## Medición de memoria
 
@@ -163,7 +169,8 @@ Lo que libera WebView2 al ocultarse es memoria residente: los procesos siguen vi
 - **Fix:** volver a pedir una canción que ya estaba en la biblioteca la mostraba dos veces en la lista hasta recargar, también en Electron. El store ahora la reemplaza en vez de sumarla.
 - **Pedido:** se eliminó `system.chooseFile` (preload, puente, canal IPC y comando), porque ninguna pantalla lo usaba.
 
-Pendiente de revisar: los eventos `library:song-deleted` y `library:playlist-deleted` se escuchan en `useLibrary.ts`, pero main nunca los emite.
+- **Fase 6:** se quitaron los eventos `library:song-deleted` y `library:playlist-deleted` del puente y de `useLibrary.ts`. Se escuchaban, pero el backend nunca los emitió en ninguna versión: la interfaz ya actualiza la lista cuando borrás algo.
+- **Fase 6:** el protocolo `music://` dejó de aceptar el prefijo `library/` de las URLs de Electron, que ya nadie genera.
 
 ## Riesgos
 - **Analizador de espectro y CORS:** si WebView2 no acepta el header del protocolo propio, el plan B es servir el audio por el asset protocol de Tauri.

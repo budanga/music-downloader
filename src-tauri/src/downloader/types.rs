@@ -1,4 +1,4 @@
-//! Port of src/shared/download.types.ts.
+//! Download types, serialized like src/shared/download.types.ts.
 
 use serde::{Deserialize, Serialize};
 

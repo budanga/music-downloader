@@ -1,4 +1,4 @@
-//! Port of src/shared/url.ts and YtDlpWrapper.isPlaylistUrl.
+//! YouTube link checks (the renderer has the same validation in src/shared/url.ts).
 
 /// Whether the input is a YouTube / YouTube Music video or playlist link
 pub fn is_valid_youtube_url(input: &str) -> bool {

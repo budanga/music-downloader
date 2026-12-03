@@ -5,8 +5,8 @@ import { usePlayerStore } from '../store/playerStore'
 import type { Song, Playlist } from '../../../shared/types'
 
 /**
- * useLibrary — loads the library from the main process and subscribes
- * to IPC events to keep the store in sync without full refreshes.
+ * useLibrary — loads the library from the backend and subscribes
+ * to its events to keep the store in sync without full refreshes.
  */
 export function useLibrary() {
   const {
@@ -15,10 +15,8 @@ export function useLibrary() {
     setAlbums,
     setPlaylists,
     addSong,
-    removeSong,
     updateSong,
     addPlaylist,
-    removePlaylist,
     setLoading,
     setLastRefreshed
   } = useLibraryStore()
@@ -59,18 +57,13 @@ export function useLibrary() {
       refreshTimer = setTimeout(() => {
         window.api.library.getArtists().then(setArtists)
         window.api.library.getAlbums().then(setAlbums)
-        // Downloads add songs to playlists in the main process: refresh their counts too
+        // Downloads add songs to playlists in the backend: refresh their counts too
         window.api.playlists.list().then(setPlaylists)
       }, 1000)
     }
 
     const unsubSongAdded = window.api.on.librarySongAdded((song) => {
       addSong(song as Song)
-      debouncedRefreshMetadata()
-    })
-
-    const unsubSongDeleted = window.api.on.librarySongDeleted((id) => {
-      removeSong(id)
       debouncedRefreshMetadata()
     })
 
@@ -96,27 +89,19 @@ export function useLibrary() {
       addPlaylist(playlist as Playlist)
     })
 
-    const unsubPlaylistDeleted = window.api.on.libraryPlaylistDeleted((id) => {
-      removePlaylist(id)
-    })
-
     return () => {
       unsubSongAdded()
-      unsubSongDeleted()
       unsubSongUpdated()
       unsubProgress()
       unsubCompleted()
       unsubPlaylistAdded()
-      unsubPlaylistDeleted()
     }
   }, [
     refresh,
     addSong,
-    removeSong,
     updateSong,
     updateProgress,
     addPlaylist,
-    removePlaylist,
     setArtists,
     setAlbums,
     setPlaylists

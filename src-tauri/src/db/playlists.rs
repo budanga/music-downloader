@@ -1,4 +1,4 @@
-//! Port of PlaylistRepository.ts.
+//! Playlists and their songs.
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Row};
 

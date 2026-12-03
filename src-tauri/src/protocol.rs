@@ -1,5 +1,4 @@
-//! `music://` protocol serving local audio files to the player (Electron's
-//! registerFileProtocol in src/main/index.ts). On Windows the webview reaches it as
+//! `music://` protocol serving local audio files to the player. On Windows the webview reaches it as
 //! `http://music.localhost/<percent-encoded absolute path>` (convertFileSrc).
 //!
 //! Supports Range requests so seeking works, and answers with
@@ -33,9 +32,7 @@ fn content_type(path: &Path) -> Option<&'static str> {
 /// Absolute file path from the request URI path ("/C%3A%5CMusic%5Csong.mp3")
 fn file_path(uri_path: &str) -> PathBuf {
     let decoded = percent_encoding::percent_decode_str(uri_path).decode_utf8_lossy();
-    let trimmed = decoded.strip_prefix('/').unwrap_or(&decoded);
-    // Electron-style URLs carried a "library/" host segment; accept it too
-    PathBuf::from(trimmed.strip_prefix("library/").unwrap_or(trimmed))
+    PathBuf::from(decoded.strip_prefix('/').unwrap_or(&decoded))
 }
 
 /// Inclusive byte range requested by a `Range: bytes=...` header for a file of `len`
@@ -167,7 +164,6 @@ mod tests {
             file_path("/C%3A%5CMusic%5CDaft%20Punk%5COne%20More%20Time.mp3"),
             PathBuf::from("C:\\Music\\Daft Punk\\One More Time.mp3")
         );
-        assert_eq!(file_path("/library/C%3A%2Fa.mp3"), PathBuf::from("C:/a.mp3"));
         assert_eq!(file_path("/%C3%A9t%C3%A9.flac"), PathBuf::from("été.flac"));
     }
 

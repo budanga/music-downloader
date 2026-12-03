@@ -29,7 +29,7 @@
 }
 
 /* Night archive: the same paper and terracotta, by lamplight. The OS setting decides; the
-   app forces light or dark through Electron's nativeTheme. Keep in sync with kit.ts (DARK). */
+   app forces light or dark through the window theme (settings.rs). Keep in sync with kit.ts (DARK). */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -118,13 +118,11 @@ select {
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr) auto;
 }
 .titlebar {
-  -webkit-app-region: drag;
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
 }
 .titlebar__controls {
-  -webkit-app-region: no-drag;
   display: flex;
 }
 .win-btn {

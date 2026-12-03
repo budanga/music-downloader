@@ -1,4 +1,4 @@
-//! Port of YtDlpWrapper.ts: runs the yt-dlp executable.
+//! Runs the yt-dlp executable.
 
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
