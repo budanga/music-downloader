@@ -115,9 +115,26 @@ Builds de producción (Electron: `dist\win-unpacked`; Tauri: `src-tauri\target\r
 
 El working set privado es la cifra comparable: el total incluye DLLs compartidas con otros procesos.
 
-**Resultado: en RAM no hay ganancia.** El backend en Rust usa 4,4 MB, pero la interfaz corre en WebView2, que también es Chromium. Ahí van el render de la página (~51 MB), la GPU (~34 MB) y el proceso principal del navegador (~27 MB), casi lo mismo que en Electron. Donde sí se gana es en el tamaño en disco y en el instalador.
+**Primer resultado: en RAM no había ganancia.** El backend en Rust usa 4,4 MB, pero la interfaz corre en WebView2, que también es Chromium. Ahí van el render de la página (~51 MB), la GPU (~34 MB) y el proceso principal del navegador (~27 MB), casi lo mismo que en Electron. Además, oculta en la bandeja o minimizada, Tauri subía a ~160 MB: WebView2 no se enteraba de que la página no se veía y las animaciones seguían corriendo.
 
-Por la diferencia en RAM, el corte (quitar Electron) quedó en pausa hasta decidir cómo seguir.
+### Optimización de WebView2 (2026-12-03)
+
+En `src-tauri/src/shell.rs` y `tauri.conf.json`:
+- **Oculta o minimizada:** la página pasa a no visible (`SetIsVisible(false)`, así se frenan las animaciones) y se le pide a WebView2 que libere memoria (`MemoryUsageTargetLevel = Low`). Al volver se deshacen las dos cosas. La música sigue sonando y pasa sola al tema siguiente.
+- **`--enable-low-end-device-mode`:** modo de Chromium para equipos con poca memoria, con cachés más chicas y recolección de basura más agresiva. Se revisó que la interfaz, las animaciones, el espectro y las miniaturas se vean igual.
+- **Descartado:** `--disable-gpu` ahorra poco y pasa todo el dibujo a la CPU. Pedir el recorte de memoria con la ventana visible no hace nada: WebView2 solo libera memoria con la página oculta.
+
+Working set privado, mediana de 5–6 muestras, misma base (14 canciones):
+
+| Escenario | Electron | Tauri sin optimizar | **Tauri optimizado** |
+|---|---|---|---|
+| Visible, en reposo | 123 MB | 126–160 MB | **~104 MB** |
+| Visible, reproduciendo | ~190 MB | — | **~139 MB** |
+| Oculta en la bandeja, en reposo | 118 MB | ~160 MB | **~11–39 MB** |
+| Oculta en la bandeja, reproduciendo | ~176 MB | — | **~53 MB** |
+| Minimizada | 116 MB | ~160 MB | **~15–21 MB** |
+
+Lo que libera WebView2 al ocultarse es memoria residente: los procesos siguen vivos y la recuperan cuando la ventana vuelve, sin recargar la página.
 
 ## Arreglos durante la migración
 
